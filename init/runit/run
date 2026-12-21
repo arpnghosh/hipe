@@ -1,0 +1,12 @@
+#!/bin/sh
+exec 2>&1
+
+export GOGC="${GOGC:-20}"
+export GOMEMLIMIT="${GOMEMLIMIT:-4MiB}"
+HIPE_CONFIG="${HIPE_CONFIG:-/etc/hipe/hipe.conf}"
+
+if command -v chpst >/dev/null 2>&1 && id -u hipe >/dev/null 2>&1; then
+    exec chpst -u hipe:input /usr/local/bin/hipe -config "${HIPE_CONFIG}"
+fi
+
+exec /usr/local/bin/hipe -config "${HIPE_CONFIG}"

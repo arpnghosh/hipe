@@ -1,0 +1,49 @@
+[Unit]
+Description=hipe - Keystroke Dynamics Privacy Daemon
+Documentation=https://github.com/arpnghosh/hipe
+After=systemd-udevd.service local-fs.target
+Wants=systemd-udevd.service
+
+[Service]
+Type=simple
+User=hipe
+Group=input
+SupplementaryGroups=input
+ExecStart=/usr/local/bin/hipe -config /etc/hipe/hipe.conf
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2s
+KillSignal=SIGTERM
+TimeoutStopSec=5s
+
+# Strict low-memory tuning
+Environment=GOGC=20
+Environment=GOMEMLIMIT=4MiB
+MemoryHigh=8M
+MemoryMax=16M
+
+# Kernel-level privacy & sandboxing: zero network access, read-only filesystem,
+# and device access restricted strictly to /dev/uinput and /dev/input/event*.
+NoNewPrivileges=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=none
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+DevicePolicy=closed
+DeviceAllow=/dev/uinput rw
+DeviceAllow=char-input r
+
+[Install]
+WantedBy=multi-user.target

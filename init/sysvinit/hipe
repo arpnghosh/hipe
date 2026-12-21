@@ -1,0 +1,66 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          hipe
+# Required-Start:    $local_fs udev
+# Required-Stop:     $local_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: hipe keystroke dynamics privacy daemon
+# Description:       Intercepts raw Linux evdev keyboard events, queues them,
+#                    and re-emits them via uinput with CSPRNG delays.
+### END INIT INFO
+
+NAME="hipe"
+DAEMON="/usr/local/bin/hipe"
+CONFIG="/etc/hipe/hipe.conf"
+PIDFILE="/var/run/${NAME}.pid"
+RUN_USER="hipe"
+RUN_GROUP="input"
+
+export GOGC="${GOGC:-20}"
+export GOMEMLIMIT="${GOMEMLIMIT:-4MiB}"
+
+[ -x "${DAEMON}" ] || exit 0
+[ -r "/etc/default/${NAME}" ] && . "/etc/default/${NAME}"
+
+USER_OPT=""
+if id -u "${RUN_USER}" >/dev/null 2>&1; then
+    USER_OPT="--chuid ${RUN_USER}:${RUN_GROUP}"
+fi
+
+case "$1" in
+    start)
+        echo "Starting ${NAME}..."
+        # shellcheck disable=SC2086
+        start-stop-daemon --start --quiet --background --make-pidfile \
+            --pidfile "${PIDFILE}" ${USER_OPT} \
+            --exec "${DAEMON}" -- -config "${CONFIG}"
+        ;;
+    stop)
+        echo "Stopping ${NAME}..."
+        start-stop-daemon --stop --quiet --retry=TERM/5/KILL/2 \
+            --pidfile "${PIDFILE}" --exec "${DAEMON}"
+        rm -f "${PIDFILE}"
+        ;;
+    reload|force-reload)
+        echo "Reloading ${NAME}..."
+        start-stop-daemon --stop --signal HUP --quiet \
+            --pidfile "${PIDFILE}" --exec "${DAEMON}"
+        ;;
+    restart)
+        "$0" stop
+        "$0" start
+        ;;
+    status)
+        if [ -f "${PIDFILE}" ] && kill -0 "$(cat "${PIDFILE}")" 2>/dev/null; then
+            echo "${NAME} is running (pid $(cat "${PIDFILE}"))"
+            exit 0
+        fi
+        echo "${NAME} is not running"
+        exit 3
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|reload|status}" >&2
+        exit 2
+        ;;
+esac

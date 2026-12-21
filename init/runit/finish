@@ -1,0 +1,3 @@
+#!/bin/sh
+# runit finish hook (called after hipe exits with $1=exit_code, $2=signal)
+exit 0

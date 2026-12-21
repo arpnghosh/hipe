@@ -1,0 +1,30 @@
+#!/sbin/openrc-run
+
+name="hipe"
+description="hipe - Keystroke Dynamics Privacy Daemon"
+
+: "${HIPE_CONFIG:=/etc/hipe/hipe.conf}"
+: "${HIPE_USER:=hipe:input}"
+
+command="/usr/local/bin/hipe"
+command_args="-config ${HIPE_CONFIG}"
+command_user="${HIPE_USER}"
+command_background="yes"
+pidfile="/run/${RC_SVCNAME}.pid"
+extra_started_commands="reload"
+
+depend() {
+    need localmount
+    after udev udev-settle mdev
+}
+
+start_pre() {
+    export GOGC="${GOGC:-20}"
+    export GOMEMLIMIT="${GOMEMLIMIT:-4MiB}"
+}
+
+reload() {
+    ebegin "Reloading ${name} configuration"
+    start-stop-daemon --signal HUP --pidfile "${pidfile}"
+    eend $?
+}
